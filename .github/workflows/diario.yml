@@ -1,0 +1,30 @@
+name: Actualizar frase diaria
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Elegir frase del día
+        run: |
+          mapfile -t lineas < <(grep -v '^[[:space:]]*$' frases.txt)
+          total=${#lineas[@]}
+          indice=$(( ( $(date -u +%s) / 86400 ) % total ))
+          printf '%s' "${lineas[$indice]}" > frase.txt
+
+      - name: Guardar cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frase.txt
+          git diff --staged --quiet || (git commit -m "Frase del día" && git push)
